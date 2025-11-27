@@ -2,7 +2,7 @@
 session_start();
 include '../includes/conexao.php';
 
-// RESTRINGIR ACESSO
+
 if (!isset($_SESSION['user_id']) || $_SESSION['nivel_acesso'] !== 'admin') {
     header("Location: ../login.php");
     exit();
@@ -12,7 +12,7 @@ $mensagem = '';
 $categoria_atual = null;
 $id_categoria = $_REQUEST['id'] ?? null;
 
-// 1. BUSCAR DADOS ATUAIS (para preencher o formulário)
+
 if ($id_categoria) {
     $stmt = $pdo->prepare("SELECT id, nome FROM categorias WHERE id = ?");
     $stmt->execute([$id_categoria]);
@@ -20,11 +20,9 @@ if ($id_categoria) {
 
     if (!$categoria_atual) {
         $mensagem = "<p style='color: red;'>Categoria não encontrada.</p>";
-        $id_categoria = null; // Impede a tentativa de update
+        $id_categoria = null;
     }
 }
-
-// 2. PROCESSAMENTO: ATUALIZAÇÃO (UPDATE)
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['id']) && isset($_POST['nome'])) {
     $id_para_atualizar = $_POST['id'];
     $novo_nome = trim($_POST['nome']);
@@ -35,7 +33,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['id']) && isset($_POST[
             $stmt->execute([$novo_nome, $id_para_atualizar]);
             $mensagem = "<p style='color: green;'>Categoria atualizada para '{$novo_nome}' com sucesso!</p>";
             
-            // Recarrega os dados para mostrar o novo nome
+
             $stmt = $pdo->prepare("SELECT id, nome FROM categorias WHERE id = ?");
             $stmt->execute([$id_para_atualizar]);
             $categoria_atual = $stmt->fetch(PDO::FETCH_ASSOC);
@@ -58,7 +56,13 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['id']) && isset($_POST[
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Editar Categoria</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet"
+    integrity="sha384-QWTKZyjpPEjISv5WaRU9OFeRpok6YctnYmDr5pNlyT2bRjXh0JMhjY6hW+ALEwIH" crossorigin="anonymous">
+    
+    <link rel="stylesheet" href="../css/style.css">
+    
 </head>
 <body>
     <h2>Editar Categoria</h2>

@@ -1,7 +1,8 @@
 <?php
 session_start();
-session_unset();    // Remove todas as variáveis de sessão
-session_destroy();  // Destrói a sessão
-header("Location: login.php"); // Redireciona para a página de login
+session_unset();    
+session_destroy();
+include __DIR__ . '/includes/conexao.php';  
+header("Location: login.php"); 
 exit();
 ?>

@@ -1,16 +1,14 @@
 <?php
 session_start();
-include '../includes/conexao.php'; // Inclui a conexão com o BD
+include '../includes/conexao.php';
 
-// 1. RESTRINGIR ACESSO
 if (!isset($_SESSION['user_id']) || $_SESSION['nivel_acesso'] !== 'admin') {
     header("Location: ../login.php");
     exit();
 }
 
-$mensagem = ''; // Variável para mensagens de sucesso/erro
+$mensagem = '';
 
-// 2. PROCESSAMENTO: CADASTRO DE NOVA CATEGORIA
 if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['acao']) && $_POST['acao'] == 'cadastrar') {
     $nome_categoria = trim($_POST['nome']);
 
@@ -18,101 +16,158 @@ if ($_SERVER["REQUEST_METHOD"] == "POST" && isset($_POST['acao']) && $_POST['aca
         try {
             $stmt = $pdo->prepare("INSERT INTO categorias (nome) VALUES (?)");
             $stmt->execute([$nome_categoria]);
-            $mensagem = "<p style='color: green;'>Categoria '{$nome_categoria}' cadastrada com sucesso!</p>";
+            $mensagem = "<div class='alert-modern alert-success-modern'><strong>✅ Sucesso!</strong> Categoria '{$nome_categoria}' cadastrada com sucesso!</div>";
         } catch (PDOException $e) {
-            // Código de erro 23000 é geralmente violação de UNIQUE (categoria já existe)
             if ($e->getCode() == 23000) {
-                 $mensagem = "<p style='color: red;'>Erro: A categoria '{$nome_categoria}' já existe.</p>";
+                 $mensagem = "<div class='alert-modern alert-danger-modern'><strong>❌ Erro:</strong> A categoria '{$nome_categoria}' já existe.</div>";
             } else {
-                 $mensagem = "<p style='color: red;'>Erro ao cadastrar: " . $e->getMessage() . "</p>";
+                 $mensagem = "<div class='alert-modern alert-danger-modern'><strong>❌ Erro:</strong> " . $e->getMessage() . "</div>";
             }
         }
     } else {
-        $mensagem = "<p style='color: red;'>O nome da categoria não pode ser vazio.</p>";
+        $mensagem = "<div class='alert-modern alert-warning-modern'><strong>⚠️ Atenção:</strong> O nome da categoria não pode ser vazio.</div>";
     }
 }
 
-// 3. PROCESSAMENTO: EXCLUSÃO DE CATEGORIA
+// EXCLUSÃO DE CATEGORIA
 if (isset($_GET['excluir_id'])) {
     $id_excluir = $_GET['excluir_id'];
     try {
-        // Antes de excluir, é bom verificar se a categoria não está sendo usada em vagas (FOREIGN KEY)
         $stmt_vagas = $pdo->prepare("SELECT COUNT(*) FROM vagas WHERE id_categoria = ?");
         $stmt_vagas->execute([$id_excluir]);
         if ($stmt_vagas->fetchColumn() > 0) {
-            $mensagem = "<p style='color: red;'>Não é possível excluir a categoria. Há vagas cadastradas nela.</p>";
+            $mensagem = "<div class='alert-modern alert-danger-modern'><strong>❌ Erro:</strong> Não é possível excluir a categoria. Há vagas cadastradas nela.</div>";
         } else {
             $stmt = $pdo->prepare("DELETE FROM categorias WHERE id = ?");
             $stmt->execute([$id_excluir]);
-            $mensagem = "<p style='color: green;'>Categoria excluída com sucesso!</p>";
+            $mensagem = "<div class='alert-modern alert-success-modern'><strong>✅ Sucesso!</strong> Categoria excluída com sucesso!</div>";
         }
     } catch (PDOException $e) {
-        $mensagem = "<p style='color: red;'>Erro ao excluir: " . $e->getMessage() . "</p>";
+        $mensagem = "<div class='alert-modern alert-danger-modern'><strong>❌ Erro:</strong> " . $e->getMessage() . "</div>";
     }
 }
 
-
-// 4. LEITURA (READ): BUSCAR TODAS AS CATEGORIAS PARA LISTAGEM
+// BUSCAR TODAS AS CATEGORIAS
 $categorias = [];
 try {
     $stmt = $pdo->query("SELECT id, nome FROM categorias ORDER BY nome ASC");
     $categorias = $stmt->fetchAll(PDO::FETCH_ASSOC);
 } catch (PDOException $e) {
-    $mensagem = "<p style='color: red;'>Erro ao carregar categorias: " . $e->getMessage() . "</p>";
+    $mensagem = "<div class='alert-modern alert-danger-modern'><strong>❌ Erro:</strong> " . $e->getMessage() . "</div>";
 }
-
 ?>
-
 <!DOCTYPE html>
 <html lang="pt-br">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Gerenciar Categorias</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="../css/style.css">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
-    <h2>Gerenciamento de Categorias</h2>
-    
-    <?php echo $mensagem; ?>
+    <!-- NAVBAR -->
+    <nav class="navbar navbar-expand-lg navbar-custom">
+        <div class="container">
+            <a class="navbar-brand" href="dashboard.php">
+                <span>🔐</span> Painel Administrativo
+            </a>
+            <div class="collapse navbar-collapse">
+                <ul class="navbar-nav ms-auto">
+                    <li class="nav-item">
+                        <a class="nav-link" href="dashboard.php">Dashboard</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="vagas.php">Vagas</a>
+                    </li>
+                    <li class="nav-item">
+                        <a class="nav-link" href="../logout.php">Sair</a>
+                    </li>
+                </ul>
+            </div>
+        </div>
+    </nav>
 
-    <h3>Cadastrar Nova Categoria</h3>
-    <form action="categorias.php" method="POST">
-        <input type="hidden" name="acao" value="cadastrar">
-        <label for="nome">Nome da Categoria:</label>
-        <input type="text" id="nome" name="nome" required>
-        <button type="submit">Cadastrar</button>
-    </form>
+    <div class="main-container">
+        <!-- HEADER -->
+        <div class="page-header fade-in">
+            <h1>📁 Gerenciamento de Categorias</h1>
+            <p>Organize as categorias das vagas de emprego</p>
+        </div>
+        
+        <?php echo $mensagem; ?>
 
-    <hr>
+        <!-- FORMULÁRIO DE CADASTRO -->
+        <div class="card-modern fade-in">
+            <div class="card-header-custom">
+                <h3>➕ Cadastrar Nova Categoria</h3>
+            </div>
+            <form action="categorias.php" method="POST">
+                <input type="hidden" name="acao" value="cadastrar">
+                <div class="form-group-modern">
+                    <label for="nome">Nome da Categoria:</label>
+                    <input type="text" id="nome" name="nome" class="form-control-modern" required placeholder="Ex: Tecnologia, Marketing, Vendas...">
+                </div>
+                <button type="submit" class="btn-modern btn-primary-modern">
+                    ✓ Cadastrar Categoria
+                </button>
+            </form>
+        </div>
+        <div class="card-modern fade-in" style="animation-delay: 0.1s;">
+            <div class="card-header-custom">
+                <h3>📋 Categorias Existentes</h3>
+                <span class="badge-modern badge-info"><?php echo count($categorias); ?> categorias</span>
+            </div>
+            
+            <?php if (count($categorias) > 0): ?>
+                <div class="table-modern">
+                    <table>
+                        <thead>
+                            <tr>
+                                <th>ID</th>
+                                <th>Nome</th>
+                                <th style="text-align: right;">Ações</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <?php foreach ($categorias as $cat): ?>
+                                <tr>
+                                    <td><strong>#<?php echo htmlspecialchars($cat['id']); ?></strong></td>
+                                    <td><?php echo htmlspecialchars($cat['nome']); ?></td>
+                                    <td style="text-align: right;">
+                                        <a href="editar_categoria.php?id=<?php echo $cat['id']; ?>" 
+                                           class="btn-modern btn-secondary-modern" 
+                                           style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                                            ✏️ Editar
+                                        </a>
+                                        <a href="categorias.php?excluir_id=<?php echo $cat['id']; ?>" 
+                                           onclick="return confirm('Tem certeza que deseja excluir esta categoria?');"
+                                           class="btn-modern btn-danger-modern" 
+                                           style="padding: 0.5rem 1rem; font-size: 0.8rem;">
+                                            🗑️ Excluir
+                                        </a>
+                                    </td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            <?php else: ?>
+                <p style="text-align: center; color: var(--text-secondary); padding: 2rem;">
+                    😔 Nenhuma categoria cadastrada ainda.
+                </p>
+            <?php endif; ?>
+        </div>
 
-    <h3>Categorias Existentes</h3>
-    <?php if (count($categorias) > 0): ?>
-        <table border="1" cellpadding="10" cellspacing="0">
-            <thead>
-                <tr>
-                    <th>ID</th>
-                    <th>Nome</th>
-                    <th>Ações</th>
-                </tr>
-            </thead>
-            <tbody>
-                <?php foreach ($categorias as $cat): ?>
-                    <tr>
-                        <td><?php echo htmlspecialchars($cat['id']); ?></td>
-                        <td><?php echo htmlspecialchars($cat['nome']); ?></td>
-                        <td>
-                            <a href="editar_categoria.php?id=<?php echo $cat['id']; ?>">Editar</a> |
-                            <a href="categorias.php?excluir_id=<?php echo $cat['id']; ?>" 
-                               onclick="return confirm('Tem certeza que deseja excluir esta categoria?');">Excluir</a>
-                        </td>
-                    </tr>
-                <?php endforeach; ?>
-            </tbody>
-        </table>
-    <?php else: ?>
-        <p>Nenhuma categoria cadastrada ainda.</p>
-    <?php endif; ?>
+        <!-- BOTÕES DE NAVEGAÇÃO -->
+        <div style="margin-top: 2rem; display: flex; gap: 1rem;">
+            <a href="dashboard.php" class="btn-modern btn-outline-modern">
+                ← Voltar para Dashboard
+            </a>
+        </div>
+    </div>
 
-    <p><a href="dashboard.php">Voltar para Dashboard</a></p>
-    <p><a href="../logout.php">Sair</a></p>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 </body>
 </html>
