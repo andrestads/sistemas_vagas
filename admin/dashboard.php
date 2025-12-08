@@ -18,6 +18,7 @@ if (!isset($_SESSION['user_id']) || $_SESSION['nivel_acesso'] !== 'admin') {
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 </head>
 <body>
+    <!-- NAVBAR -->
     <nav class="navbar navbar-expand-lg navbar-custom">
         <div class="container">
             <a class="navbar-brand" href="dashboard.php">
@@ -43,11 +44,13 @@ if (!isset($_SESSION['user_id']) || $_SESSION['nivel_acesso'] !== 'admin') {
     </nav>
 
     <div class="main-container">
+        <!-- HEADER -->
         <div class="page-header fade-in">
             <h1>👋 Bem-vindo, <?php echo htmlspecialchars($_SESSION['user_nome']); ?>!</h1>
             <p>Gerencie o sistema de vagas de forma eficiente</p>
         </div>
 
+        <!-- CARDS DO DASHBOARD -->
         <div class="row">
             <div class="col-md-4 mb-4 fade-in">
                 <a href="categorias.php" class="dashboard-card" style="background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);">
@@ -69,10 +72,12 @@ if (!isset($_SESSION['user_id']) || $_SESSION['nivel_acesso'] !== 'admin') {
                 <a href="vagas.php" class="dashboard-card" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
                     <div style="font-size: 2.5rem; margin-bottom: 1rem;">👥</div>
                     <h3>Ver Candidatos</h3>
-                    <p>Visualize todos os candidatos inscritos nas vagas</p>
+                    <p>Acesse as vagas e visualize os candidatos inscritos</p>
                 </a>
             </div>
         </div>
+
+        <!-- INFORMAÇÕES RÁPIDAS -->
         <div class="row mt-4">
             <div class="col-md-12">
                 <div class="card-modern fade-in">
